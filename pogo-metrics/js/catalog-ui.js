@@ -153,10 +153,10 @@
       </div>
       <div class="fc-block">${micro("Why it's " + c.sensitivity)}<p>${esc(c.sensitivityNote)}</p></div>
       <div class="fc-block">${micro("What's inside")}<ul class="fc-list">${c.contains.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-      <div class="fc-block fc-cols-block">${micro("Raw columns Niantic ships")}
+      <div class="fc-block fc-cols-block">${micro("Raw columns the export ships")}
         <ul class="fc-colchips">${c.columns.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       </div>
-      <div class="fc-block fc-retention">${micro("Niantic retention")}<p>${esc(c.retention)}</p></div>
+      <div class="fc-block fc-retention">${micro("Retention")}<p>${esc(c.retention)}</p></div>
       <button class="fc-showcols" type="button">Show raw columns →</button>
       <div class="fc-echo" hidden></div>
     </article>`;
@@ -170,7 +170,7 @@
   const listwrap = document.getElementById("deck-listwrap");
   listwrap.innerHTML = `
     <table class="deck-list">
-      <caption class="sr-only">Every file in a Niantic Pokémon GO export, with its group, sensitivity, what this site builds from it, and how many raw columns it has.</caption>
+      <caption class="sr-only">Every file in a Pokémon GO export, with its group, sensitivity, what this site builds from it, and how many raw columns it has.</caption>
       <thead><tr>
         <th scope="col" data-sort="az">File</th>
         <th scope="col" data-sort="group">Group</th>
