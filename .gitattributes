@@ -1,0 +1,3 @@
+# Files are stored and checked out byte for byte. The tests hash vendor files and
+# read fixtures as bytes, so a Windows checkout that rewrites line endings fails them.
+* -text
