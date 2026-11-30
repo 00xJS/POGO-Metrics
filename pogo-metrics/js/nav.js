@@ -108,7 +108,30 @@
             <span class="np-icon" aria-hidden="true">${window.ICON(p.icon)}</span><span class="np-label">${p.label}</span>
           </a>`).join("")}
       </div>
+      ${window.PogoTheme ? '<button type="button" class="theme-toggle" id="theme-toggle"></button>' : ""}
     </div>`;
+
+  /* The colour theme switch: auto → light → dark → auto. js/theme.js owns the
+     state (and has already applied a saved choice before first paint); these
+     are only its buttons, and they are not drawn at all if that file did not
+     load. There are two because a phone's nav has no room for a third item
+     beside the tab scroller: style.css shows the one in the nav on wide
+     screens and the one in the footer's last line on narrow ones. */
+  if (window.PogoTheme) {
+    const foot = document.querySelector("footer .deck-line");
+    if (foot) foot.insertAdjacentHTML("beforeend",
+      '<span class="sep theme-sep" aria-hidden="true">·</span><button type="button" class="theme-toggle theme-toggle-foot"></button>');
+    const btns = [...document.querySelectorAll(".theme-toggle")];
+    const label = () => {
+      const m = window.PogoTheme.mode();
+      btns.forEach((b) => {
+        b.textContent = m;
+        b.setAttribute("aria-label", `Colour theme: ${m}. Click to change`);
+      });
+    };
+    label();
+    btns.forEach((b) => b.addEventListener("click", () => { window.PogoTheme.cycle(); label(); }));
+  }
 
   if (window.hydrateIcons) window.hydrateIcons(document);
 

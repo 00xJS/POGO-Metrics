@@ -4,29 +4,47 @@
    beyond those files. Ported from the pogo-trainer-model dashboard — the
    population-level companion to this site's one-export story. */
 
-/* ── palette (matches js/app.js) ──────────────────────────────────────── */
-const C = {
+/* ── palette (matches js/app.js) ──────────────────────────────────────────
+   Read from style.css's custom properties, so the charts follow the colour
+   theme; the literals are the dark theme's values and only a fallback.
+   applyTheme() at the foot of this file re-reads C in place on a change. */
+const DARK = {
   teal: "#41d8c6", yellow: "#ffcb05", blue: "#3b6cff",
   purple: "#a06bff", pink: "#ff6bb3", down: "#ff6b6b", dim: "#9ba1c5", faint: "#848ab0", grid: "rgba(255,255,255,.06)",
   raised: "#10142e",
+  gridSoft: "rgba(255,255,255,.055)", tipLine: "rgba(255,255,255,.12)", ink: "#e8eaf6", hi: "#ffffff",
 };
+function readPalette() {
+  const tokens = {
+    teal: "--accent", yellow: "--chart-yellow", blue: "--blue", purple: "--purple", pink: "--pink",
+    down: "--down", dim: "--ink-dim", faint: "--ink-faint", grid: "--chart-grid", raised: "--bg-raised",
+    gridSoft: "--chart-grid-soft", tipLine: "--chart-tip-line", ink: "--ink", hi: "--hi",
+  };
+  const out = {};
+  try {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of Object.keys(tokens)) out[k] = cs.getPropertyValue(tokens[k]).trim() || DARK[k];
+  } catch (e) { Object.assign(out, DARK); }
+  return out;
+}
+const C = readPalette();
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* `lower` is written out rather than derived with toLowerCase() — that would
    produce "pokémon caught", and the P in Pokémon is always capitalized. */
 const METRICS = {
-  caught:   { key: "caught",   label: "Pokémon caught",  lower: "Pokémon caught",  unit: "",    dp: 0, color: C.teal },
-  battles:  { key: "battles",  label: "Battles won",     lower: "battles won",     unit: "",    dp: 0, color: C.yellow },
-  distance: { key: "distance", label: "Distance walked", lower: "distance walked", unit: " km", dp: 1, color: C.blue },
+  caught:   { key: "caught",   label: "Pokémon caught",  lower: "Pokémon caught",  unit: "",    dp: 0, color: C.teal, css: "var(--accent)" },
+  battles:  { key: "battles",  label: "Battles won",     lower: "battles won",     unit: "",    dp: 0, color: C.yellow, css: "var(--chart-yellow)" },
+  distance: { key: "distance", label: "Distance walked", lower: "distance walked", unit: " km", dp: 1, color: C.blue, css: "var(--blue)" },
 };
 
 /* Level → colour for the playstyle scatter, and the key rendered beside it. */
 const LEVEL_BANDS = [
-  { lo: 50, label: "50 (cap)", color: C.yellow },
-  { lo: 45, label: "45–49", color: C.teal },
-  { lo: 40, label: "40–44", color: C.blue },
-  { lo: 35, label: "35–39", color: C.purple },
-  { lo: 0,  label: "below 35", color: C.pink },
+  { lo: 50, label: "50 (cap)", color: C.yellow, css: "var(--chart-yellow)" },
+  { lo: 45, label: "45–49", color: C.teal, css: "var(--accent)" },
+  { lo: 40, label: "40–44", color: C.blue, css: "var(--blue)" },
+  { lo: 35, label: "35–39", color: C.purple, css: "var(--purple)" },
+  { lo: 0,  label: "below 35", color: C.pink, css: "var(--pink)" },
 ];
 const shadeForLevel = (lv) => LEVEL_BANDS.find((b) => lv >= b.lo).color;
 
@@ -181,9 +199,9 @@ function chartDefaults() {
   Chart.defaults.plugins.legend.labels.boxHeight = 12;
   Chart.defaults.plugins.legend.labels.usePointStyle = true;
   Chart.defaults.plugins.tooltip.backgroundColor = C.raised;
-  Chart.defaults.plugins.tooltip.borderColor = "rgba(255,255,255,.12)";
+  Chart.defaults.plugins.tooltip.borderColor = C.tipLine;
   Chart.defaults.plugins.tooltip.borderWidth = 1;
-  Chart.defaults.plugins.tooltip.titleColor = "#e8eaf6";
+  Chart.defaults.plugins.tooltip.titleColor = C.ink;
   Chart.defaults.plugins.tooltip.bodyColor = C.dim;
   Chart.defaults.plugins.tooltip.padding = 10;
   Chart.defaults.plugins.tooltip.cornerRadius = 8;
@@ -194,7 +212,7 @@ function chartDefaults() {
   Chart.defaults.elements.line.borderWidth = 2;
   Chart.defaults.elements.point.hoverRadius = 5;
   Chart.defaults.elements.point.hitRadius = 12;
-  Chart.defaults.scale.grid.color = "rgba(255,255,255,.055)";
+  Chart.defaults.scale.grid.color = C.gridSoft;
   if (Chart.defaults.scale.border) Chart.defaults.scale.border.display = false;
   Chart.defaults.scale.ticks.padding = 6;
 }
@@ -271,7 +289,8 @@ function mount(id, config) {
         const area = c.chart.chartArea;
         if (!area) return "transparent";
         const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-        g.addColorStop(0, alphaOf(col, .22)); g.addColorStop(1, alphaOf(col, 0));
+        const now = typeof c.dataset.borderColor === "string" ? c.dataset.borderColor : col;
+        g.addColorStop(0, alphaOf(now, .22)); g.addColorStop(1, alphaOf(now, 0));
         return g;
       };
     });
@@ -428,8 +447,8 @@ function renderExplorer() {
     type: "scatter",
     label: `Trainers (n = ${rows.length})`,
     data: rows.map((r) => ({ x: r.level, y: r[M.key], name: r.name })),
-    backgroundColor: "rgba(65,216,198,.45)",
-    borderColor: "rgba(65,216,198,.8)",
+    backgroundColor: alphaOf(C.teal, .45),
+    borderColor: alphaOf(C.teal, .8),
     borderWidth: 1,
     pointRadius: 3.5,
     pointHoverRadius: 6,
@@ -586,7 +605,7 @@ function renderRank(writeBack = false) {
       : ` · <span style="color:var(--down)">×${(1 / vsMedian).toFixed(2)} below</span>`;
     return `<div class="pct">
       <span class="label">${M.label}</span>
-      <div class="big" style="color:${M.color}">${ordinal(Math.round(pct))}</div>
+      <div class="big" style="color:${M.css}">${ordinal(Math.round(pct))}</div>
       <div class="note">percentile — ahead of ${fmt(beats)} of ${fmt(peers.length)} trainers in your band</div>
       <div class="bar"><span style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%"></span></div>
       <div class="note" style="margin-top:9px">
@@ -761,8 +780,8 @@ function renderReport() {
     data: {
       labels: rows.map((r) => r.level),
       datasets: [
-        { type: "line", label: "Original model's prediction", data: rows.map((r) => r.pred), borderColor: C.down, backgroundColor: "rgba(255,107,107,.10)", borderWidth: 2.5, pointRadius: 3, fill: false, tension: 0 },
-        { type: "line", label: "Actual median of real trainers", data: rows.map((r) => r.actual), borderColor: C.teal, backgroundColor: "rgba(65,216,198,.12)", borderWidth: 2.5, pointRadius: 3, fill: true, tension: .2 },
+        { type: "line", label: "Original model's prediction", data: rows.map((r) => r.pred), borderColor: C.down, backgroundColor: alphaOf(C.down, .10), borderWidth: 2.5, pointRadius: 3, fill: false, tension: 0 },
+        { type: "line", label: "Actual median of real trainers", data: rows.map((r) => r.actual), borderColor: C.teal, backgroundColor: alphaOf(C.teal, .12), borderWidth: 2.5, pointRadius: 3, fill: true, tension: .2 },
       ],
     },
     options: {
@@ -822,7 +841,7 @@ function renderPlaystyle() {
 
   const shade = shadeForLevel;
   $("playstyle-key").innerHTML = LEVEL_BANDS.map((b) =>
-    `<span class="chip"><span class="dot" style="background:${b.color};box-shadow:0 0 8px ${b.color}"></span>${b.label}</span>`
+    `<span class="chip"><span class="dot" style="background:${b.css};box-shadow:0 0 8px ${b.css}"></span>${b.label}</span>`
   ).join("");
 
   mount("chart-playstyle", {
@@ -929,7 +948,7 @@ function renderEra2() {
         { type: "line", label: "25th percentile", data: series("p25").data,
           borderColor: "transparent", pointRadius: 0, tension: .25, yAxisID: "y", order: 2 },
         { type: "bar", label: "Trainers at level", data: levelSeries(ERA2.perLevel, (r) => r.n).data,
-          backgroundColor: "rgba(155,161,197,.25)", borderRadius: 2, yAxisID: "yn", order: 3 },
+          backgroundColor: alphaOf(C.dim, .25), borderRadius: 2, yAxisID: "yn", order: 3 },
       ],
     },
     options: {
@@ -1014,10 +1033,10 @@ function renderEra2Scatter() {
   mount("chart-era2-scatter", {
     data: { datasets: [
       { type: "scatter", label: `Trainers (n = ${pts.length})`, data: pts,
-        backgroundColor: "rgba(255,203,5,.28)", borderColor: "rgba(255,203,5,.6)",
+        backgroundColor: alphaOf(C.yellow, .28), borderColor: alphaOf(C.yellow, .6),
         borderWidth: 1, pointRadius: 3, pointHoverRadius: 6, order: 2 },
       { type: "line", label: `Median per level (n ≥ ${MIN_N})`, data: med,
-        borderColor: "#ffffff", borderWidth: 2, borderDash: [5, 4], pointRadius: 0,
+        borderColor: C.hi, borderWidth: 2, borderDash: [5, 4], pointRadius: 0,
         tension: .25, spanGaps: false, order: 1 },
     ] },
     options: {
@@ -1705,3 +1724,19 @@ function shellPage() {
   }
 }
 document.addEventListener("DOMContentLoaded", () => { shellPage(); init(); });
+
+/* ── colour theme ──
+   Markup follows the theme through CSS. The charts hold literal colours, so on
+   a change: re-read the palette, restate the Chart.js defaults, and recolour
+   the live charts where they stand (js/theme.js), keeping every control's state. */
+function applyTheme() {
+  const old = Object.assign({}, C);
+  Object.assign(C, readPalette());
+  const map = window.PogoTheme.colorMapper(old, C);
+  for (const m of Object.values(METRICS)) m.color = map(m.color);
+  for (const b of LEVEL_BANDS) b.color = map(b.color);
+  if (!window.Chart) return;
+  chartDefaults();
+  window.PogoTheme.recolorCharts(Object.values(CHARTS), map);
+}
+if (window.PogoTheme) window.PogoTheme.onChange(applyTheme);

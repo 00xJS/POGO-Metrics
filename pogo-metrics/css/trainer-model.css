@@ -141,7 +141,7 @@
    may take it away from a control it can't replace it on. */
 .tmodel input[type="number"]:focus {
   outline: none; border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(65, 216, 198, .18);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .18);
 }
 .tmodel .field label {
   display: block; font-family: var(--mono); font-size: 0.65625rem; letter-spacing: .08em;
@@ -170,7 +170,7 @@
 .tmodel tbody tr:last-child td { border-bottom: none; }
 .tmodel tbody tr:hover { background: var(--bg-raised); }
 .tmodel td.num, .tmodel th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.tmodel tr.highlight td { background: rgba(255, 203, 5, .07); }
+.tmodel tr.highlight td { background: rgba(var(--accent2-rgb), .07); }
 .tmodel tr.highlight td:first-child { box-shadow: inset 3px 0 0 var(--accent2); }
 .tmodel .ratio-bad { color: var(--down); font-weight: 700; }
 .tmodel .ratio-ok { color: var(--live); }
@@ -178,13 +178,13 @@
 /* ── callouts (left-border note blocks — NOT the site's small stat pills) ── */
 .tmodel .callout {
   border: 0; border-left: 3px solid var(--accent2);
-  background: rgba(255, 203, 5, .06);
+  background: rgba(var(--accent2-rgb), .06);
   padding: 13px 16px; border-radius: 0 var(--radius-control) var(--radius-control) 0;
   font-size: 0.875rem; color: var(--ink-dim);
 }
 .tmodel .callout b, .tmodel .callout strong { color: var(--ink); font-family: inherit; }
-.tmodel .callout.teal { border-left-color: var(--accent); background: rgba(65, 216, 198, .06); }
-.tmodel .callout.red { border-left-color: var(--down); background: rgba(255, 107, 107, .06); }
+.tmodel .callout.teal { border-left-color: var(--accent); background: rgba(var(--accent-rgb), .06); }
+.tmodel .callout.red { border-left-color: var(--down); background: rgba(var(--down-rgb), .06); }
 
 /* ── percentile cards (Where you stand) ────────────────────────────────── */
 .tmodel .pct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
@@ -195,7 +195,7 @@
 .tmodel .pct .label { font-family: var(--mono); font-size: 0.65625rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
 .tmodel .pct .big { font-family: var(--mono); font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; margin: 0.25rem 0 0.125rem; }
 .tmodel .pct .note { font-size: 0.78125rem; color: var(--ink-dim); }
-.tmodel .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .07); margin-top: 10px; overflow: hidden; }
+.tmodel .bar { height: 6px; border-radius: 3px; background: rgba(var(--tint-rgb), .07); margin-top: 10px; overflow: hidden; }
 .tmodel .bar > span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* ── responsive ────────────────────────────────────────────────────────── */

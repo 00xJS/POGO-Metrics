@@ -11,38 +11,53 @@
 /* CSS can't reach canvas/WebGL animation, so motion driven from JS checks this too. */
 const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scrollBehavior = () => (REDUCED_MOTION ? "auto" : "smooth");
-/* Chart/canvas colors, resolved ONCE from the stylesheet's custom properties.
+/* Chart/canvas colors, resolved from the stylesheet's custom properties.
  * Canvas contexts need literal values, so this is the one legitimate bridge out
- * of style.css — change a token there and every chart, the globe, and the PNG
- * cards follow. The literals below are only fallbacks for anything that runs
+ * of style.css — change a token there and every chart and the flat map follow.
+ * The literals below are only fallbacks for anything that runs
  * before the stylesheet; style.css is the source of truth.
  * Semantics worth keeping: `red` maps to --down (#ff6b6b), NOT --pokeball-red —
- * the stylesheet reserves the Pokéball red for the logo dot alone. */
-const C = (() => {
-  const fallback = {
-    teal: "#41d8c6", yellow: "#ffcb05", red: "#ff6b6b", blue: "#3b6cff",
-    purple: "#a06bff", pink: "#ff6bb3", orange: "#ff9a44", green: "#3ddc84",
-    dim: "#9ba1c5", faint: "#848ab0", ink: "#e8eaf6", bg: "#0a0d1c", panel2: "#171c47",
-    line: "rgba(255,255,255,.09)",
-  };
+ * the stylesheet reserves the Pokéball red for the logo dot alone.
+ *
+ * C follows the colour theme: applyTheme() below re-reads it in place when the
+ * theme changes. DARK is the dark theme's palette and never changes — the 3D
+ * globe, the year cards and every PNG this page exports stay dark in the light
+ * theme too (style.css keeps those surfaces dark), so they draw from DARK. */
+const DARK = {
+  teal: "#41d8c6", yellow: "#ffcb05", red: "#ff6b6b", blue: "#3b6cff",
+  purple: "#a06bff", pink: "#ff6bb3", orange: "#ff9a44", green: "#3ddc84",
+  dim: "#9ba1c5", faint: "#848ab0", ink: "#e8eaf6", bg: "#0a0d1c", panel2: "#171c47",
+  line: "rgba(255,255,255,.09)", grid: "rgba(255,255,255,.06)", gridSoft: "rgba(255,255,255,.055)",
+  hi: "#fff", magenta: "#c23e8c", warn: "#ffc24b", tealDeep: "#2bb3a3",
+  landLine: "#3a4790", landFill: "#141d3c",
+};
+function readPalette() {
   const tokens = {
-    teal: "--accent", yellow: "--accent2", red: "--down", blue: "--blue",
+    teal: "--accent", yellow: "--chart-yellow", red: "--down", blue: "--blue",
     purple: "--purple", pink: "--pink", orange: "--orange", green: "--live",
     dim: "--ink-dim", faint: "--ink-faint", ink: "--ink", bg: "--bg", panel2: "--panel2",
-    line: "--line",
+    line: "--line", grid: "--chart-grid", gridSoft: "--chart-grid-soft",
+    hi: "--hi", magenta: "--magenta", warn: "--warn", tealDeep: "--accent-deep",
+    landLine: "--map-land-line", landFill: "--map-land-fill",
   };
-  const out = { grid: "rgba(255,255,255,.06)" };
+  const out = {};
   try {
     const cs = getComputedStyle(document.documentElement);
-    for (const k of Object.keys(tokens)) out[k] = cs.getPropertyValue(tokens[k]).trim() || fallback[k];
-  } catch (e) { Object.assign(out, fallback); }
+    for (const k of Object.keys(tokens)) out[k] = cs.getPropertyValue(tokens[k]).trim() || DARK[k];
+  } catch (e) { Object.assign(out, DARK); }
   return out;
-})();
-const SERIES_COLORS = {
+}
+const C = readPalette();
+const THEME_C = C;   // the same object, for functions whose own parameter is named C
+/* A colour taken from C, as the dark theme has it — for the dark PNGs. */
+const toDark = (col) => (window.PogoTheme ? window.PogoTheme.colorMapper(C, DARK)(col) : col);
+const seriesColors = (C) => ({
   "GO Plus catches": C.teal, "Spins": C.blue, "Encounters": C.yellow,
   "Berries fed": C.green, "Raids": C.red, "Incense": C.purple,
   "Gym battles": C.orange, "Lures": C.pink, "Deploys": "#7f8db8",
-};
+});
+const SERIES_COLORS = seriesColors(C);
+const SERIES_DARK = seriesColors(DARK);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAY_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -2785,7 +2800,7 @@ function themeCharts() {
   Chart.defaults.elements.point.radius = 0;
   Chart.defaults.elements.point.hoverRadius = 5;
   Chart.defaults.elements.point.hitRadius = 12;
-  Chart.defaults.scale.grid.color = "rgba(255,255,255,.055)";
+  Chart.defaults.scale.grid.color = C.gridSoft;
   if (Chart.defaults.scale.border) Chart.defaults.scale.border.display = false;
   Chart.defaults.scale.ticks.padding = 6;
   Chart.overrides.doughnut = Chart.overrides.doughnut || {};
@@ -2803,10 +2818,10 @@ function themeCharts() {
   tt.borderWidth = 1;
   tt.cornerRadius = 9;
   tt.padding = 10;
-  tt.titleColor = "#fff";
+  tt.titleColor = C.hi;
   tt.bodyColor = C.teal;
   tt.bodyFont = { family: "'JetBrains Mono', monospace", size: 12 };
-  tt.footerColor = "#fff";
+  tt.footerColor = C.hi;
   tt.footerFont = { family: "'JetBrains Mono', monospace", size: 12, weight: 700 };
   /* Index-mode tooltips list up to nine series and leave the reader to sum
    * them by eye: drop zero rows, sort biggest first, and print the total.
@@ -2847,7 +2862,7 @@ function themeCharts() {
       const ctx = chart.ctx;
       ctx.save();
       ctx.textAlign = "center";
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = C.hi;
       ctx.font = `700 ${narrow ? 17 : 21}px 'JetBrains Mono', monospace`;
       ctx.fillText(fmt(total), x, y - 2);
       ctx.fillStyle = C.dim;
@@ -2858,6 +2873,36 @@ function themeCharts() {
   });
   if (REDUCED_MOTION) Chart.defaults.animation = false;
 }
+
+/* ── colour theme ──
+ * The page's own colours follow the theme through CSS. What was drawn from JS
+ * with literal colours has to be told: re-read the palette, restate the Chart.js
+ * defaults themeCharts() set from it, then recolour the live charts and the flat
+ * map in place. Nothing is rebuilt, so the report keeps its state. */
+function chartColors() {
+  if (!CHART_THEMED || !window.Chart) return;
+  Chart.defaults.color = C.dim;
+  Chart.defaults.borderColor = C.grid;
+  Chart.defaults.scale.grid.color = C.gridSoft;
+  Chart.overrides.doughnut.borderColor = C.panel2;
+  const tt = Chart.defaults.plugins.tooltip;
+  tt.backgroundColor = C.panel2;
+  tt.borderColor = C.line;
+  tt.titleColor = C.hi;
+  tt.bodyColor = C.teal;
+  tt.footerColor = C.hi;
+}
+function applyTheme() {
+  const old = Object.assign({}, C);
+  Object.assign(C, readPalette());
+  const map = window.PogoTheme.colorMapper(old, C);
+  for (const k of Object.keys(SERIES_COLORS)) SERIES_COLORS[k] = map(SERIES_COLORS[k]);
+  BAG_GROUPS.forEach((g) => { g[2] = map(g[2]); });
+  chartColors();
+  window.PogoTheme.recolorCharts(CHARTS, map);
+  themeFlatMap();
+}
+if (window.PogoTheme) window.PogoTheme.onChange(applyTheme);
 
 /* ── making a canvas chart mean something without sight ──
  * A canvas is a wall of silent pixels. This used to set role="img" with the
@@ -2957,7 +3002,8 @@ function newChart(id, cfg) {
           const area = c.chart.chartArea;
           if (!area) return "transparent";
           const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-          g.addColorStop(0, alpha(col, .26)); g.addColorStop(1, alpha(col, 0));
+          const now = typeof c.dataset.borderColor === "string" ? c.dataset.borderColor : col;
+          g.addColorStop(0, alpha(now, .26)); g.addColorStop(1, alpha(now, 0));
           return g;
         };
       }
@@ -3688,7 +3734,7 @@ function exportAgain() {
    a rough "this defines you" bar), and the strongest identity wins. The bars
    are editorial, not statistics: they only have to rank ONE trainer's own
    tendencies against each other. ── */
-function trainerArchetype() {
+function trainerArchetype(C = THEME_C) {
   const e = STATE.ev;
   const total = Object.values(e.totals).reduce((a, b) => a + b, 0);
   if (!total) return null;
@@ -4112,7 +4158,8 @@ function renderStatCard(sl, pair, after) {
   cv.width = W * S; cv.height = H * S;
   const ctx = cv.getContext("2d");
   ctx.scale(S, S);
-  const [g1, g2] = pair;
+  const [g1, g2] = pair.map(toDark);
+  const C = DARK;   // the PNG is dark in either theme
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
   let g = ctx.createRadialGradient(180, 260, 0, 180, 260, 900);
   g.addColorStop(0, g1 + "59"); g.addColorStop(1, C.bg + "00");
@@ -4213,6 +4260,7 @@ function confettiBurst(host, colors) {
    one calendar heat strip per year. Same offline-canvas philosophy as the
    cards; renderCalendar's per-day math at print scale. ── */
 async function downloadPoster(btn) {
+  const C = DARK;   // the poster is dark in either theme
   const e = STATE.ev;
   const dayKeys = Object.keys(e.dayCounts);
   if (!dayKeys.length) return;
@@ -4246,7 +4294,7 @@ async function downloadPoster(btn) {
   ctx.fillStyle = ng;
   ctx.fillText(who, W / 2, 430);
   const range = e.first && e.last ? `${fmtDate(e.first)} — ${fmtDate(e.last)}` : "";
-  const arch = trainerArchetype();
+  const arch = trainerArchetype(C);
   ctx.fillStyle = C.dim; ctx.font = "500 52px 'Outfit', sans-serif";
   ctx.fillText([range, arch && `${arch.emoji} ${arch.name}`].filter(Boolean).join("   ·   "), W / 2, 530);
 
@@ -4312,6 +4360,7 @@ async function downloadPoster(btn) {
 
 /* ── lifetime journey card: the year-card renderer fed with all-time data ── */
 function downloadJourneyCard(btn) {
+  const C = DARK, SERIES_COLORS = SERIES_DARK;   // the card is dark in either theme
   const e = STATE.ev;
   const dayKeys = Object.keys(e.dayCounts);
   if (!dayKeys.length) return;
@@ -4323,7 +4372,7 @@ function downloadJourneyCard(btn) {
   const evDays = dayKeys.filter((d) => eventFor(d)).length;
   const monthTotals = Object.entries(e.byMonth).map(([m, kinds]) => [m, Object.values(kinds).reduce((a, b) => a + b, 0)]).sort((a, b) => b[1] - a[1]);
   const badges = [];
-  const arch = trainerArchetype();
+  const arch = trainerArchetype(C);
   if (arch) badges.push(`${arch.emoji} ${arch.name}`);
   if (years.length > 1) badges.push(`🎮 ${years.length} years of adventure`);
   if (e.raidMaxKm) badges.push(`🌍 raided ${fmt(round(e.raidMaxKm))} km away`);
@@ -4621,7 +4670,7 @@ function renderActivity() {
           labels: byHour.map((_, h) => hourLabel(h)),
           /* sqrt, not linear: one 7 AM commute spike was flattening every other
            * hour to near the floor alpha */
-          datasets: [{ data: byHour, backgroundColor: byHour.map((v) => `rgba(65,216,198,${(0.15 + 0.75 * Math.sqrt(v / Math.max(1, ...byHour))).toFixed(2)})`), borderWidth: 0 }],
+          datasets: [{ data: byHour, backgroundColor: byHour.map((v) => alpha(C.teal, (0.15 + 0.75 * Math.sqrt(v / Math.max(1, ...byHour))).toFixed(2))), borderWidth: 0 }],
         },
         options: {
           plugins: { legend: { display: false }, title: { display: true, text: "Your play clock — events by hour" } },
@@ -5316,7 +5365,7 @@ const heatAlpha = (n, max, lo, span) => lo + span * Math.sqrt(max ? n / max : 0)
  * the same "less → more" strip for the same reason */
 const heatKey = (lo, span) =>
   ` <span class="heat-key" aria-hidden="true">Less ${[0.08, 0.28, 0.55, 0.8, 1].map((t) =>
-    `<i style="background:rgba(65,216,198,${heatAlpha(t, 1, lo, span).toFixed(2)})"></i>`).join("")} More</span>`;
+    `<i style="background:rgba(var(--accent-rgb),${heatAlpha(t, 1, lo, span).toFixed(2)})"></i>`).join("")} More</span>`;
 
 function renderHourWeek(host, grid) {
   if (!host) return;
@@ -5326,7 +5375,7 @@ function renderHourWeek(host, grid) {
     html += `<div class="hw-row"><span class="hw-lbl">${DAYS[d]}</span>`;
     for (let h = 0; h < 24; h++) {
       const n = grid[d][h];
-      const bg = n === 0 ? "rgba(255,255,255,.04)" : `rgba(65,216,198,${heatAlpha(n, max, 0.14, 0.86).toFixed(2)})`;
+      const bg = n === 0 ? "rgba(var(--tint-rgb),.04)" : `rgba(var(--accent-rgb),${heatAlpha(n, max, 0.14, 0.86).toFixed(2)})`;
       html += `<div class="hw-cell" style="background:${bg}" data-info="${DAYS[d]} · ${hourLabel(h)}" data-sub="${fmt(n)} event${n === 1 ? "" : "s"}"></div>`;
     }
     html += `</div>`;
@@ -5450,7 +5499,7 @@ function renderCalendar(host, year, dayCounts) {
     const iso = d.toISOString().slice(0, 10);
     const n = dayCounts[iso] || 0;
     const ev = eventFor(iso);
-    const bg = n === 0 ? "rgba(255,255,255,.045)" : `rgba(65,216,198,${heatAlpha(n, yearMax, 0.18, 0.82).toFixed(2)})`;
+    const bg = n === 0 ? "rgba(var(--tint-rgb),.045)" : `rgba(var(--accent-rgb),${heatAlpha(n, yearMax, 0.18, 0.82).toFixed(2)})`;
     cells += `<div class="cal-cell${ev && n ? " ev" : ""}" style="background:${bg}" data-info="${fmtDate(d)}${ev ? " · " + esc(ev) : ""}" data-sub="${n ? fmt(n) + " event" + (n > 1 ? "s" : "") : "no play logged"}"></div>`;
     d.setUTCDate(d.getUTCDate() + 1);
     dayOfYear++;
@@ -5498,10 +5547,10 @@ const MON1 = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
  * so a 2020-2021 veteran got indistinguishable "unique" year cards — and the
  * scheme would have silently broken again in 2028. The offset keeps every year
  * of the old table on exactly the colors it had. */
-const YEAR_PAIRS = [
+const YEAR_PAIRS = ((C) => [
   [C.green, C.teal], [C.red, C.yellow], [C.blue, C.teal],
   [C.purple, C.pink], [C.teal, C.green], [C.orange, C.yellow],
-];
+])(DARK);   // year cards are dark in either theme
 const yearColors = (y) => YEAR_PAIRS[(((+y - 2022) % YEAR_PAIRS.length) + YEAR_PAIRS.length) % YEAR_PAIRS.length];
 /* Every Pokémon the event logs say you met: GO Plus catches plus map, incense
  * and lure encounters. The name predates a closer look — none of the three
@@ -5523,6 +5572,7 @@ function yearCardStats(w) {
 }
 
 function buildYearData() {
+  const SERIES_COLORS = SERIES_DARK;   // these colours go to the (always dark) year cards
   const e = STATE.ev;
   const byMonth = e.byMonth;
   const months = Object.keys(byMonth);
@@ -5662,7 +5712,7 @@ function renderYearOverYear() {
         const best = vals.indexOf(Math.max(...vals));
         ch.data.datasets[0].data = vals;
         ch.data.datasets[0].label = label;
-        ch.data.datasets[0].backgroundColor = vals.map((_, j) => (j === best ? C.teal : "rgba(65,216,198,.42)"));
+        ch.data.datasets[0].backgroundColor = vals.map((_, j) => (j === best ? C.teal : alpha(C.teal, .42)));
         ch.options.plugins.title.text = "Year vs year — " + label;
         ch.update();
       };
@@ -5784,6 +5834,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 async function downloadYearCard(o, btn) {
+  const C = DARK;   // the PNG is dark in either theme
   const W = 1080, S = 2;
   const cv = document.createElement("canvas");
   const ctx = cv.getContext("2d");
@@ -6046,6 +6097,18 @@ function _webglOK() {
 }
 
 /* ── flat map fallback (geo bins + GPS trail) ── */
+/* The flat map's layers, kept so a theme change can restyle them where they
+ * are (the ocean is the container's CSS background and follows by itself). */
+let FLAT = { land: null, heat: null, trail: [] };
+const heatGradient = () => ({ 0.2: C.blue, 0.5: C.teal, 0.75: C.yellow, 1: C.red });
+function themeFlatMap() {
+  if (!MAP) return;
+  try {
+    if (FLAT.land) FLAT.land.setStyle({ color: C.landLine, fillColor: C.landFill });
+    if (FLAT.heat) FLAT.heat.setOptions({ gradient: heatGradient() });
+    FLAT.trail.forEach((l) => l.setStyle({ color: C.pink }));
+  } catch (e) { console.warn("map theme", e); }
+}
 function renderFlatMap() {
   const e = STATE.ev;
   const hasGeo = e.geo.size > 0;
@@ -6058,13 +6121,14 @@ function renderFlatMap() {
   later(() => {
     const map = L.map(id, { worldCopyJump: true, maxZoom: 18, scrollWheelZoom: false, attributionControl: false }).setView([20, 0], 2);
     MAP = map;
+    FLAT = { land: null, heat: null, trail: [] };
     // Deliberately NO tile layer. A remote basemap would send this user's IP plus
     // tile coordinates — centred on their own hotspots by the fitBounds below — to
     // a third party, which is exactly what this site promises never to do. The
     // vendored country outlines drawn next give a perfectly readable dark map and
     // keep every request same-origin.
     fetch("vendor/geo/countries.geo.json").then((r) => r.json()).then((geo) => {
-      L.geoJSON(geo, { style: { color: "#3a4790", weight: .6, fillColor: "#141d3c", fillOpacity: .5 }, interactive: false }).addTo(map);
+      FLAT.land = L.geoJSON(geo, { style: { color: C.landLine, weight: .6, fillColor: C.landFill, fillOpacity: .5 }, interactive: false }).addTo(map);
     }).catch(() => {});
 
     const bounds = [];
@@ -6074,14 +6138,14 @@ function renderFlatMap() {
         bounds.push([la, lo]);
         return [la, lo, Math.min(1, 0.25 + Math.log10(c + 1) / 3)];
       });
-      if (L.heatLayer) L.heatLayer(pts, { radius: 14, blur: 18, minOpacity: .35, gradient: { 0.2: C.blue, 0.5: C.teal, 0.75: C.yellow, 1: C.red } }).addTo(map);
+      if (L.heatLayer) FLAT.heat = L.heatLayer(pts, { radius: 14, blur: 18, minOpacity: .35, gradient: heatGradient() }).addTo(map);
     }
     if (hasTrail) {
       const pts = [...STATE.trail].sort((a, b) => (a.ts || 0) - (b.ts || 0));
       const sample = pts.length > 6000 ? pts.filter((_, i) => i % Math.ceil(pts.length / 6000) === 0) : pts;
       // split into day segments to avoid long teleport lines
       let seg = [], lastDay = null;
-      const flush = () => { if (seg.length > 1) L.polyline(seg, { color: C.pink, weight: 1.5, opacity: .55 }).addTo(map); seg = []; };
+      const flush = () => { if (seg.length > 1) FLAT.trail.push(L.polyline(seg, { color: C.pink, weight: 1.5, opacity: .55 }).addTo(map)); seg = []; };
       sample.forEach((p) => {
         const day = p.ts ? p.ts.toISOString().slice(0, 10) : "x";
         if (day !== lastDay) { flush(); lastDay = day; }
@@ -6127,6 +6191,7 @@ function gToggle(id, color, label, checked) {
 }
 
 function renderGlobe() {
+  const C = DARK;   // the globe stays dark in the light theme
   const e = STATE.ev;
   const P = "glb-";
   // fewer unmerged point meshes on phones / low-RAM devices — each is a draw call
@@ -6239,7 +6304,8 @@ function initGlobe({ P, points, maxCount, arcs, home, paths }) {
   const e = STATE.ev;
   const el = $(P + "canvas");
   if (!el || !window.Globe) return;
-  const KIND_COLORS = SERIES_COLORS;
+  const C = DARK;   // the globe stays dark in the light theme
+  const KIND_COLORS = SERIES_DARK;
   const maxArcKm = Math.max(1, ...arcs.map((a) => a.km));
   let arcMax = maxArcKm;
   const $$ = (id) => $(P + id);
@@ -7189,15 +7255,15 @@ function prettyVendor(v) {
 const BAG_GROUPS = [
   ["Poké Balls", /ball/i, C.red],
   ["Berries", /berry|razz|nanab|pinap/i, C.green],
-  ["Potions & Revives", /potion|revive/i, "#ff6bb3"],
+  ["Potions & Revives", /potion|revive/i, C.pink],
   ["Raid & battle passes", /raid pass|raid ticket|battle_pass|premium/i, C.orange],
-  ["Evolution items", /evolution|stone|dragon scale|king's rock|metal coat|up-grade|sinnoh|unova/i, "#a06bff"],
-  ["TMs & move items", /\bTM\b|move_reroll/i, "#3b6cff"],
-  ["Candy", /candy/i, "#ffcb05"],
-  ["Incubators", /incubator/i, "#41d8c6"],
-  ["Lures & Incense", /lure|incense/i, "#c23e8c"],
-  ["Boosters", /lucky egg|star piece|max_boost|beans|poffin|breakfast/i, "#ffc24b"],
-  ["Link items", /enhanced_currency/i, "#2bb3a3"],
+  ["Evolution items", /evolution|stone|dragon scale|king's rock|metal coat|up-grade|sinnoh|unova/i, C.purple],
+  ["TMs & move items", /\bTM\b|move_reroll/i, C.blue],
+  ["Candy", /candy/i, C.yellow],
+  ["Incubators", /incubator/i, C.teal],
+  ["Lures & Incense", /lure|incense/i, C.magenta],
+  ["Boosters", /lucky egg|star piece|max_boost|beans|poffin|breakfast/i, C.warn],
+  ["Link items", /enhanced_currency/i, C.tealDeep],
 ];
 function bagGroupFor(name) {
   for (const [label, re] of BAG_GROUPS) if (re.test(name)) return label;

@@ -109,7 +109,8 @@
   /* ── the live preview ── */
   const box = $("hero-preview");
   if (!box) return;
-  const HUES = ["#41d8c6", "#ffcb05", "#6f92ff", "#a06bff", "#ff6bb3", "#ff9a44", "#3ddc84", "#e061b0", "#41d8c6", "#ffcb05", "#6f92ff", "#a06bff"];
+  // style.css tokens rather than literals, so the wash follows the colour theme
+  const HUES = ["var(--accent)", "var(--accent2)", "var(--hue-blue)", "var(--purple)", "var(--pink)", "var(--orange)", "var(--live)", "var(--hue-magenta)", "var(--accent)", "var(--accent2)", "var(--hue-blue)", "var(--purple)"];
 
   const sparkline = (series) => {
     const svg = $("hp-spark");
